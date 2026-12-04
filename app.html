@@ -373,7 +373,7 @@
             background: rgba(10, 12, 28, 0.55);
             cursor: pointer;
             pointer-events: auto;
-            touch-action: manipulation;
+            touch-action: pan-y;
             transition: opacity 0.25s ease;
         }
 
@@ -1416,12 +1416,38 @@
                 const rect = game.getBoundingClientRect();
                 if (point.clientX < rect.left || point.clientX > rect.right ||
                     point.clientY < rect.top || point.clientY > rect.bottom) return;
+                if (e.type === 'touchstart') activeTouchId = point.identifier;
                 startFromTap(point);
             }
+
+            let activeTouchId = null;
 
             document.addEventListener('touchstart', startFromGamePoint, { capture: true, passive: true });
             document.addEventListener('pointerdown', startFromGamePoint, true);
             document.addEventListener('click', startFromGamePoint, true);
+
+            document.addEventListener('touchmove', (e) => {
+                if (state !== 'playing' || activeTouchId === null) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const touch = e.changedTouches[i];
+                    if (touch.identifier === activeTouchId) {
+                        bucket.targetX = pointerX(touch);
+                        return;
+                    }
+                }
+            }, { capture: true, passive: true });
+
+            function endGameTouch(e) {
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === activeTouchId) {
+                        activeTouchId = null;
+                        return;
+                    }
+                }
+            }
+
+            document.addEventListener('touchend', endGameTouch, true);
+            document.addEventListener('touchcancel', endGameTouch, true);
 
             canvas.addEventListener('pointerdown', (e) => {
                 if (state === 'playing') bucket.targetX = pointerX(e);
@@ -1438,7 +1464,7 @@
 
             canvas.addEventListener('pointermove', (e) => {
                 if (state !== 'playing') return;
-                if (e.pointerType === 'mouse' || e.buttons) bucket.targetX = pointerX(e);
+                if (e.pointerType !== 'mouse' || e.buttons) bucket.targetX = pointerX(e);
             });
 
             canvas.addEventListener('keydown', (e) => {

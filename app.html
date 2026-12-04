@@ -1403,9 +1403,13 @@
 
             function startFromTap(e) {
                 if (state !== 'idle' && !(state === 'over' && performance.now() - overAt > 600)) return;
+                const point = e.changedTouches ? e.changedTouches[0] : e;
+                if (!point) return;
                 startGame();
-                bucket.targetX = pointerX(e);
+                bucket.targetX = pointerX(point);
             }
+
+            game.addEventListener('touchstart', startFromTap, { passive: true });
 
             canvas.addEventListener('pointerdown', (e) => {
                 startFromTap(e);

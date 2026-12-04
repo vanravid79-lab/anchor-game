@@ -133,7 +133,7 @@
             justify-content: center;
             width: 100%;
             height: 100%;
-            pointer-events: none;
+            pointer-events: auto;
             visibility: hidden;
             background: #1a4a6e url('./images/beach.jpg') center / cover no-repeat;
         }
@@ -373,6 +373,7 @@
             background: rgba(10, 12, 28, 0.55);
             cursor: pointer;
             pointer-events: auto;
+            touch-action: manipulation;
             transition: opacity 0.25s ease;
         }
 
@@ -1409,10 +1410,20 @@
                 bucket.targetX = pointerX(point);
             }
 
-            game.addEventListener('touchstart', startFromTap, { passive: true });
+            function startFromGamePoint(e) {
+                const point = e.changedTouches ? e.changedTouches[0] : e;
+                if (!point) return;
+                const rect = game.getBoundingClientRect();
+                if (point.clientX < rect.left || point.clientX > rect.right ||
+                    point.clientY < rect.top || point.clientY > rect.bottom) return;
+                startFromTap(point);
+            }
+
+            document.addEventListener('touchstart', startFromGamePoint, { capture: true, passive: true });
+            document.addEventListener('pointerdown', startFromGamePoint, true);
+            document.addEventListener('click', startFromGamePoint, true);
 
             canvas.addEventListener('pointerdown', (e) => {
-                startFromTap(e);
                 if (state === 'playing') bucket.targetX = pointerX(e);
                 try {
                     canvas.setPointerCapture(e.pointerId);

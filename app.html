@@ -371,12 +371,14 @@
             text-align: center;
             color: #fff;
             background: rgba(10, 12, 28, 0.55);
-            pointer-events: none;
+            cursor: pointer;
+            pointer-events: auto;
             transition: opacity 0.25s ease;
         }
 
         .catch-overlay.is-hidden {
             opacity: 0;
+            pointer-events: none;
         }
 
         .catch-finger {
@@ -1399,9 +1401,14 @@
                 return Math.max(bucket.w / 2, Math.min(W - bucket.w / 2, gx));
             }
 
+            function startFromTap(e) {
+                if (state !== 'idle' && !(state === 'over' && performance.now() - overAt > 600)) return;
+                startGame();
+                bucket.targetX = pointerX(e);
+            }
+
             canvas.addEventListener('pointerdown', (e) => {
-                if (state === 'idle') { startGame(); }
-                else if (state === 'over' && performance.now() - overAt > 600) { startGame(); }
+                startFromTap(e);
                 if (state === 'playing') bucket.targetX = pointerX(e);
                 try {
                     canvas.setPointerCapture(e.pointerId);
@@ -1410,12 +1417,9 @@
                 }
             });
 
-            canvas.addEventListener('click', (e) => {
-                if (state === 'idle' || (state === 'over' && performance.now() - overAt > 600)) {
-                    startGame();
-                    bucket.targetX = pointerX(e);
-                }
-            });
+            canvas.addEventListener('click', startFromTap);
+            overlay.addEventListener('pointerdown', startFromTap);
+            overlay.addEventListener('click', startFromTap);
 
             canvas.addEventListener('pointermove', (e) => {
                 if (state !== 'playing') return;

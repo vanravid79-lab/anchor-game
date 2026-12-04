@@ -1400,10 +1400,21 @@
             }
 
             canvas.addEventListener('pointerdown', (e) => {
-                canvas.setPointerCapture(e.pointerId);
                 if (state === 'idle') { startGame(); }
                 else if (state === 'over' && performance.now() - overAt > 600) { startGame(); }
                 if (state === 'playing') bucket.targetX = pointerX(e);
+                try {
+                    canvas.setPointerCapture(e.pointerId);
+                } catch (error) {
+                    console.warn('Unable to capture pointer for basket dragging:', error);
+                }
+            });
+
+            canvas.addEventListener('click', (e) => {
+                if (state === 'idle' || (state === 'over' && performance.now() - overAt > 600)) {
+                    startGame();
+                    bucket.targetX = pointerX(e);
+                }
             });
 
             canvas.addEventListener('pointermove', (e) => {
